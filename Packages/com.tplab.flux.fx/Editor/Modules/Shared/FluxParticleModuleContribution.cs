@@ -148,11 +148,12 @@ namespace TpLab.Flux.FX.Editor.Modules.Shared
 
         /// <summary>
         /// Operationを登録し、AfterOperationの参照元を依存関係へ追加します。
+        /// shaderRequirementsはこの実装を使うPass全体へ集約します。
         /// </summary>
         public void Operation(string id, FluxParticlePhase phase, IEnumerable<FluxParticleValueRead> reads,
             IEnumerable<FluxParticleValueWrite> writes, string hlslPath, string entryPoint, bool switchable,
             IEnumerable<string> parameters = null, IEnumerable<string> dependencies = null,
-            IEnumerable<string> optionalDependencies = null)
+            IEnumerable<string> optionalDependencies = null, FluxParticleShaderRequirements shaderRequirements = null)
         {
             RequireOpen();
             if (switchable && enabledParameterId == null) throw new InvalidOperationException($"Module '{moduleId}': a switchable Operation requires Enabled.");
@@ -160,7 +161,7 @@ namespace TpLab.Flux.FX.Editor.Modules.Shared
             var predecessors = inputs.Where(read => read.Version == FluxParticleReadVersion.AfterOperation)
                 .Select(read => read.ProducerOperationId).Concat(dependencies ?? Array.Empty<string>()).Distinct().ToArray();
             context.AddOperation(new FluxParticleOperationDefinition(id, moduleId, phase, inputs, writes,
-                predecessors, hlslPath, entryPoint, parameters, switchable ? enabledParameterId : null));
+                predecessors, hlslPath, entryPoint, parameters, switchable ? enabledParameterId : null, shaderRequirements: shaderRequirements));
             foreach (var predecessor in optionalDependencies ?? Array.Empty<string>())
             {
                 context.AddOptionalDependency(new FluxParticleOptionalOperationDependency(id, predecessor));

@@ -19,7 +19,7 @@ Shader "{{ShaderName}}"
         Pass
         {
             HLSLPROGRAM
-            #pragma target 3.5
+            {{CompilePragmas}}
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_instancing

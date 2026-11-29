@@ -322,6 +322,11 @@ namespace TpLab.Flux.FX.Editor.Compilation.Definitions
         public int LookupSampleCount => LookupVectorSamples.Count != 0 ? LookupVectorSamples.Count : LookupSamples.Count;
 
         /// <summary>
+        /// HLSL実装を組み込むPassへ集約する機能要求。nullは追加要求なし
+        /// </summary>
+        public FluxParticleShaderRequirements ShaderRequirements { get; }
+
+        /// <summary>
         /// Valueの供給方法と評価実装を設定します。
         /// </summary>
         /// <param name="valueId">論理ValueのID</param>
@@ -333,6 +338,7 @@ namespace TpLab.Flux.FX.Editor.Compilation.Definitions
         /// <param name="lookupSamples">0から1の区間に等間隔で配置した固定LUTのサンプル</param>
         /// <param name="lookupVectorSamples">RGBA固定LUTのサンプル</param>
         /// <param name="lookupPositions">0から1の昇順の階段状LUT切り替え位置</param>
+        /// <param name="shaderRequirements">依存HLSLを含む機能要求</param>
         public FluxParticleValueProvider(
             string valueId,
             FluxParticleProviderKind kind,
@@ -342,7 +348,8 @@ namespace TpLab.Flux.FX.Editor.Compilation.Definitions
             string entryPoint = null,
             IEnumerable<float> lookupSamples = null,
             IEnumerable<UnityEngine.Vector4> lookupVectorSamples = null,
-            IEnumerable<float> lookupPositions = null)
+            IEnumerable<float> lookupPositions = null,
+            FluxParticleShaderRequirements shaderRequirements = null)
         {
             if (string.IsNullOrWhiteSpace(valueId)) throw new ArgumentException("Value ID is required.", nameof(valueId));
             if (!Enum.IsDefined(typeof(FluxParticleProviderKind), kind)) throw new ArgumentOutOfRangeException(nameof(kind));
@@ -351,6 +358,7 @@ namespace TpLab.Flux.FX.Editor.Compilation.Definitions
                 throw new ArgumentException("Derived providers require an HLSL implementation.");
             }
 
+            ShaderRequirements = shaderRequirements;
             ValueId = valueId;
             Kind = kind;
             Inputs = new List<string>(inputs ?? Array.Empty<string>()).AsReadOnly();
@@ -548,6 +556,11 @@ namespace TpLab.Flux.FX.Editor.Compilation.Definitions
         public bool UseValueArguments { get; }
 
         /// <summary>
+        /// HLSL実装を組み込むPassへ集約する機能要求。nullは追加要求なし
+        /// </summary>
+        public FluxParticleShaderRequirements ShaderRequirements { get; }
+
+        /// <summary>
         /// Operationの入出力・依存関係・HLSL実装を設定します。
         /// </summary>
         /// <param name="id">識別子</param>
@@ -561,6 +574,7 @@ namespace TpLab.Flux.FX.Editor.Compilation.Definitions
         /// <param name="parameters">Contextに供給するParameter ID一覧</param>
         /// <param name="enabledParameterId">実行条件となるFloat Parameter ID</param>
         /// <param name="useValueArguments">値を引数として渡す場合はtrue</param>
+        /// <param name="shaderRequirements">依存HLSLを含む機能要求</param>
         public FluxParticleOperationDefinition(
             string id,
             string ownerId,
@@ -572,7 +586,8 @@ namespace TpLab.Flux.FX.Editor.Compilation.Definitions
             string entryPoint,
             IEnumerable<string> parameters = null,
             string enabledParameterId = null,
-            bool useValueArguments = false)
+            bool useValueArguments = false,
+            FluxParticleShaderRequirements shaderRequirements = null)
         {
             if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("Operation ID is required.", nameof(id));
             if (string.IsNullOrWhiteSpace(ownerId)) throw new ArgumentException("Owner ID is required.", nameof(ownerId));
@@ -591,6 +606,7 @@ namespace TpLab.Flux.FX.Editor.Compilation.Definitions
             Parameters = new List<string>(parameters ?? Array.Empty<string>()).AsReadOnly();
             EnabledParameterId = enabledParameterId;
             UseValueArguments = useValueArguments;
+            ShaderRequirements = shaderRequirements;
         }
     }
 }

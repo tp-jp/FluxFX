@@ -36,8 +36,11 @@ namespace TpLab.Flux.FX.Editor.Compilation.ShaderGeneration
             emitter.Validate();
             var passes = program.ExecutionPlan.Passes.Select(pass => emitter.GeneratePass(pass, shaderName)).ToArray();
             var clear = program.StateLayout.Pages.Select(page => emitter.GenerateClear(page, shaderName)).ToArray();
-            return new FluxParticleShaderProgram(program, passes, clear, emitter.GenerateRender(),
-                program.Providers.Values.Where(p => (p.Kind == FluxParticleProviderKind.Uniform || p.Kind == FluxParticleProviderKind.SpawnInput)).OrderBy(p => p.ValueId, StringComparer.Ordinal), emitter.GenerateAvailability(shaderName));
+            var render = emitter.GenerateRender();
+            var renderSettings = emitter.RenderCompileSettings;
+            var availability = emitter.GenerateAvailability(shaderName);
+            return new FluxParticleShaderProgram(program, passes, clear, render,
+                program.Providers.Values.Where(p => (p.Kind == FluxParticleProviderKind.Uniform || p.Kind == FluxParticleProviderKind.SpawnInput)).OrderBy(p => p.ValueId, StringComparer.Ordinal), availability, renderSettings, emitter.AvailabilityCompileSettings);
         }
 
         sealed class Emitter
@@ -49,6 +52,9 @@ namespace TpLab.Flux.FX.Editor.Compilation.ShaderGeneration
             HashSet<string> localOperations;
             HashSet<string> usedProviders;
             StringBuilder body;
+
+            internal FluxParticleShaderCompileSettings RenderCompileSettings { get; set; }
+            internal FluxParticleShaderCompileSettings AvailabilityCompileSettings { get; set; }
 
             internal Emitter(FluxParticleCompiledProgram program, FluxParticleShaderLifecycle lifecycle)
             {
@@ -178,8 +184,9 @@ namespace TpLab.Flux.FX.Editor.Compilation.ShaderGeneration
                     ["Expiration"] = expiration
                 });
                 var header = Declarations(pass.SpawnOperations.Concat(pass.UpdateOperations));
-                var source = Wrap(name + "/Step" + pass.Index, header + step, "FluxFX_Step(i.uv)");
-                return new FluxParticleGeneratedPass(pass, source, pageReads.Values.OrderBy(r => r.PageId).ThenBy(r => r.Version));
+                var settings = Resolve("Step" + pass.Index, pass.SpawnOperations.Concat(pass.UpdateOperations));
+                var source = Wrap(name + "/Step" + pass.Index, header + step, "FluxFX_Step(i.uv)", settings);
+                return new FluxParticleGeneratedPass(pass, source, pageReads.Values.OrderBy(r => r.PageId).ThenBy(r => r.Version), settings);
             }
 
             internal string GenerateClear(FluxParticleStatePage page, string name)
@@ -212,7 +219,8 @@ float4 FluxFX_Availability(float2 inputUV)
     return age < " + lifetime + @" ? 0 : float4(1, 0, 0, 0);
 }
 ";
-                return Wrap(name + "/Availability", code, "FluxFX_Availability(i.uv)")
+                AvailabilityCompileSettings = Resolve("Availability", Array.Empty<FluxParticleOperationDefinition>());
+                return Wrap(name + "/Availability", code, "FluxFX_Availability(i.uv)", AvailabilityCompileSettings)
                     .Replace("    SubShader", "    Properties {\n" + GenerateParameterProperties(program) + "\n    }\n    SubShader");
             }
 
@@ -243,6 +251,7 @@ float4 FluxFX_Availability(float2 inputUV)
                     ["Operations"] = body.ToString(),
                     ["Writes"] = writes.ToString()
                 });
+                RenderCompileSettings = Resolve("Render/TrailCapture", operations);
                 return Declarations(operations) + render;
             }
 
@@ -402,6 +411,17 @@ float4 FluxFX_Availability(float2 inputUV)
                 return result.ToString();
             }
 
+            FluxParticleShaderCompileSettings Resolve(string passName, IEnumerable<FluxParticleOperationDefinition> operations)
+            {
+                var requests = operations.Select(op => originals[op.Id]).Distinct().Select(op =>
+                    new KeyValuePair<string, FluxParticleShaderRequirements>(
+                        "Module " + op.OwnerId + "/Operation " + op.Id + " (" + op.HlslPath + ")", op.ShaderRequirements));
+                var providers = usedProviders.Select(id => new KeyValuePair<string, FluxParticleShaderRequirements>(
+                    "Module " + program.Values[id].OwnerId + "/Provider " + id + " (" + program.Providers[id].HlslPath + ")",
+                    program.Providers[id].ShaderRequirements));
+                return FluxParticleShaderCompileSettings.Resolve(passName, requests.Concat(providers));
+            }
+
             string Type(string id) => HlslType(program.Values[id].Type);
             static string Field(string id) => FluxParticleHlslNames.Value(id);
             static string Local(string id) => FluxParticleHlslNames.OperationLocal(id);
@@ -414,11 +434,12 @@ float4 FluxFX_Availability(float2 inputUV)
                 return type == FluxParticleValueType.UInt ? "uint" : "float" + Suffix((int)type);
             }
 
-            static string Wrap(string name, string code, string expression)
+            static string Wrap(string name, string code, string expression, FluxParticleShaderCompileSettings settings = null)
             {
                 return ExpandTemplate("Shader.shader.template", new Dictionary<string, string>
                 {
                     ["ShaderName"] = name,
+                    ["CompilePragmas"] = settings?.PragmaSource ?? "#pragma target 3.5",
                     ["Code"] = code,
                     ["Expression"] = expression
                 });

@@ -78,6 +78,7 @@ namespace TpLab.Flux.FX.Editor.Compilation.ShaderGeneration
             }
             return FluxParticleProgramShaderGenerator.ExpandTemplate("ParticleRender.shader.template", new Dictionary<string, string>
             {
+                ["CompilePragmas"] = program.RenderCompileSettings.PragmaSource,
                 ["ShaderName"] = "Hidden/FluxFX/Program/" + mode,
                 ["VertexCode"] = vertexCode,
                 ["PageProperties"] = pageProperties,

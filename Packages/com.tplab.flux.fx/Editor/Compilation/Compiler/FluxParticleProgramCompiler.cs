@@ -559,7 +559,7 @@ namespace TpLab.Flux.FX.Editor.Compilation.Compiler
                 operation.HlslPath,
                 operation.EntryPoint,
                 operation.Parameters,
-                operation.EnabledParameterId, operation.UseValueArguments);
+                operation.EnabledParameterId, operation.UseValueArguments, operation.ShaderRequirements);
         }
 
         static void AddProviderReads(

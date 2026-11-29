@@ -208,7 +208,7 @@ namespace TpLab.Flux.FX.Editor.Authoring
                         new[] { new FluxParticleValueRead("spawn.key", FluxParticleReadVersion.Provided) },
                         operation.Writes, operation.Dependencies,
                         "Packages/com.tplab.flux.fx/Editor/Core/Hlsl/" + shapeHlsl, operation.EntryPoint,
-                        new[] { "spawn.position", shapeParameter }));
+                        new[] { "spawn.position", shapeParameter }, shaderRequirements: operation.ShaderRequirements));
                 }
                 else if (operation.Id == "spawn.velocity")
                 {
@@ -225,7 +225,7 @@ namespace TpLab.Flux.FX.Editor.Authoring
                                 : "Packages/com.tplab.flux.fx/Editor/Core/Hlsl/AuthoringSpawnVelocity.hlsl"),
                         operation.EntryPoint,
                         new[] { authoring.InitialVelocity.Mode == FluxParticleStartSpeedMode.RandomBetweenTwoConstants
-                            ? "spawn.speed-range" : "spawn.speed" }));
+                            ? "spawn.speed-range" : "spawn.speed" }, shaderRequirements: operation.ShaderRequirements));
                 }
                 else
                 {
@@ -257,7 +257,7 @@ namespace TpLab.Flux.FX.Editor.Authoring
                 new FluxParticleValueRead("emitter.row" + row, FluxParticleReadVersion.Provided)));
             definitions.AddOperation(new FluxParticleOperationDefinition(operation.Id, operation.OwnerId, operation.Phase,
                 reads, operation.Writes, operation.Dependencies, operation.HlslPath.Replace(".hlsl", "World.hlsl"),
-                operation.EntryPoint, operation.Parameters, operation.EnabledParameterId, operation.UseValueArguments));
+                operation.EntryPoint, operation.Parameters, operation.EnabledParameterId, operation.UseValueArguments, operation.ShaderRequirements));
         }
     }
 }

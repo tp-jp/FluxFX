@@ -81,7 +81,9 @@ namespace TpLab.Flux.FX.Editor.Build
             {
                 var dependencies = snapshot == null ? "See dependency error below." : string.Join("\n",
                     snapshot.OriginalPaths.Select(pair => pair.Key + " -> " + pair.Value));
-                var message = $"Shader generation failed. Owner: {owner}\nShader: {path}\nDependencies: {dependencies}\n{error.Message}";
+                var requirements = source == null ? "" : string.Join("\n", source.Split('\n')
+                    .Where(line => line.TrimStart().StartsWith("// FluxFX requirements:", StringComparison.Ordinal)));
+                var message = $"Shader generation failed. Owner: {owner}\nShader: {path}\nDependencies: {dependencies}\n{requirements}\n{error.Message}";
                 session.RecordFailure(message);
                 throw new InvalidOperationException(message, error);
             }

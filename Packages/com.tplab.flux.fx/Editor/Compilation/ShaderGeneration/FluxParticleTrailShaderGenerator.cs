@@ -23,6 +23,7 @@ namespace TpLab.Flux.FX.Editor.Compilation.ShaderGeneration
             });
             return FluxParticleProgramShaderGenerator.ExpandTemplate("Shader.shader.template", new Dictionary<string, string>
             {
+                ["CompilePragmas"] = program.RenderCompileSettings.PragmaSource,
                 ["ShaderName"] = "Hidden/FluxFX/TrailCapture",
                 ["Code"] = code,
                 ["Expression"] = "FluxFX_Trail(i.uv)"

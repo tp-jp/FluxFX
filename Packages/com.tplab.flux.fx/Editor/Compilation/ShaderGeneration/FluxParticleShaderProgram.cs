@@ -163,8 +163,14 @@ namespace TpLab.Flux.FX.Editor.Compilation.ShaderGeneration
         /// <remarks>Plan.Readsより増える場合があります。</remarks>
         public IReadOnlyList<FluxParticlePageRead> Reads { get; }
 
-        internal FluxParticleGeneratedPass(FluxParticleGpuPass plan, string source, IEnumerable<FluxParticlePageRead> reads)
+        /// <summary>
+        /// このSimulation Pass全体のコンパイル設定
+        /// </summary>
+        public FluxParticleShaderCompileSettings CompileSettings { get; }
+
+        internal FluxParticleGeneratedPass(FluxParticleGpuPass plan, string source, IEnumerable<FluxParticlePageRead> reads, FluxParticleShaderCompileSettings compileSettings)
         {
+            CompileSettings = compileSettings;
             Plan = plan;
             Source = source;
             Reads = new List<FluxParticlePageRead>(reads).AsReadOnly();
@@ -204,10 +210,23 @@ namespace TpLab.Flux.FX.Editor.Compilation.ShaderGeneration
         /// </summary>
         public IReadOnlyList<FluxParticleValueProvider> ExternalProviders { get; }
 
+        /// <summary>
+        /// RenderSourceを含む描画・Trail Capture Passのコンパイル設定
+        /// </summary>
+        public FluxParticleShaderCompileSettings RenderCompileSettings { get; }
+
+        /// <summary>
+        /// 空きSlot判定Passのコンパイル設定
+        /// </summary>
+        public FluxParticleShaderCompileSettings AvailabilityCompileSettings { get; }
+
         internal FluxParticleShaderProgram(FluxParticleCompiledProgram program, IEnumerable<FluxParticleGeneratedPass> passes,
             IEnumerable<string> clearSources, string renderSource,
-            IEnumerable<FluxParticleValueProvider> externalProviders, string availabilitySource)
+            IEnumerable<FluxParticleValueProvider> externalProviders, string availabilitySource,
+            FluxParticleShaderCompileSettings renderCompileSettings, FluxParticleShaderCompileSettings availabilityCompileSettings)
         {
+            RenderCompileSettings = renderCompileSettings;
+            AvailabilityCompileSettings = availabilityCompileSettings;
             Compilation = program;
             Passes = new List<FluxParticleGeneratedPass>(passes).AsReadOnly();
             ClearSources = new List<string>(clearSources).AsReadOnly();

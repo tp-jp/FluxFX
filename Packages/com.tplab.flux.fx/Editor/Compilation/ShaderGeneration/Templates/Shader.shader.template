@@ -7,7 +7,7 @@ Shader "{{ShaderName}}"
             ZTest Always Cull Off ZWrite Off Blend Off
 
             HLSLPROGRAM
-            #pragma target 3.5
+            {{CompilePragmas}}
             #pragma vertex vert_img
             #pragma fragment FluxFX_Fragment
 
